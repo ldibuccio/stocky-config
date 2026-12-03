@@ -365,6 +365,16 @@
   </div>
 </div>
 
+<!-- EXPORTAR (para pasar los datos a Stock Zen) -->
+<div class="section">
+  <div class="section-title">Exportar configuraci&oacute;n</div>
+  <button class="btn-secondary" style="width:100%;" onclick="exportConfig()">Copiar configuraci&oacute;n</button>
+  <textarea id="exportBox" readonly aria-label="Configuraci&oacute;n exportada" style="display:none;width:100%;box-sizing:border-box;margin-top:10px;height:110px;font-size:12px;font-family:monospace;"></textarea>
+  <div style="margin-top:10px;font-size:12px;color:var(--dim);line-height:1.5;">
+    Copia portfolios, watchlists, alertas y alarmas (sin la API key) para pegarlos en &laquo;Importar desde Stocky&raquo; de Stock Zen.
+  </div>
+</div>
+
 <!-- SAVE -->
 <div class="save-bar">
   <button class="btn-secondary" onclick="cancelChanges()">Cancelar</button>
@@ -1134,6 +1144,37 @@ function save() {
   var payload = JSON.stringify(config);
   var url = 'pebblejs://close#' + encodeURIComponent(payload);
   document.location.href = url;
+}
+
+// Exporta la configuracion actual como texto (sin la API key) y la copia.
+// Si el webview no deja copiar, el texto queda seleccionado en el cuadro
+// para copiarlo a mano.
+function exportConfig() {
+  var payload = JSON.stringify({
+    portfolios: state.portfolios,
+    watchlists: state.watchlists,
+    alerts: state.alerts,
+    alarms: state.alarms,
+    muteAlerts: state.muteAlerts
+  });
+  var box = document.getElementById('exportBox');
+  box.value = payload;
+  box.style.display = 'block';
+  box.focus();
+  box.select();
+  try { box.setSelectionRange(0, payload.length); } catch (e) {}
+  var copied = false;
+  try { copied = document.execCommand('copy'); } catch (e) {}
+  if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(payload).then(function() {
+      showStatus('success', 'Configuracion copiada');
+    }, function() {
+      showStatus('error', 'No se pudo copiar: mantene apretado el texto y elegi Copiar');
+    });
+    return;
+  }
+  if (copied) showStatus('success', 'Configuracion copiada');
+  else showStatus('error', 'No se pudo copiar: mantene apretado el texto y elegi Copiar');
 }
 
 function cancelChanges() {
